@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video to Colored Binary Matrix Converter - Optimized Version</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0a0a12;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            margin-top: 10px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            background: linear-gradient(45deg, #00ffcc, #0077ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
+        }
+
+        p.subtitle {
+            color: #8a99ad;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: rgba(16, 16, 28, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .control-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: #00ffcc;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .file-upload-btn {
+            background: linear-gradient(135deg, #0077ff, #0055cc);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 0.9rem;
+            display: inline-block;
+        }
+
+        .file-upload-btn:hover {
+            background: linear-gradient(135deg, #0088ff, #0066ff);
+            box-shadow: 0 0 15px rgba(0, 119, 255, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-record {
+            background: linear-gradient(135deg, #ff3366, #cc0033);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .btn-record:hover {
+            background: linear-gradient(135deg, #ff5588, #ff0044);
+            box-shadow: 0 0 15px rgba(255, 51, 102, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-record.recording {
+            background: #ffcc00;
+            color: #000;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        select, input[type="range"] {
+            background: #161625;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border 0.3s ease;
+        }
+
+        select:focus {
+            border-color: #00ffcc;
+        }
+
+        .range-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .range-container input {
+            flex: 1;
+        }
+
+        .range-val {
+            font-family: monospace;
+            min-width: 24px;
+            text-align: right;
+            color: #00ffcc;
+        }
+
+        .status-bar {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.85rem;
+            display: none;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-bar.recording-active {
+            color: #ff3366;
+            border-color: rgba(255, 51, 102, 0.3);
+            background: rgba(255, 51, 102, 0.05);
+        }
+
+        .display-area {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #1a1a2e;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 300px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            image-rendering: pixelated;
+        }
+
+        .placeholder-text {
+            position: absolute;
+            color: #4a5568;
+            font-family: monospace;
+            font-size: 1.1rem;
+            text-align: center;
+            padding: 20px;
+            pointer-events: none;
+            line-height: 1.6;
+        }
+
+        .placeholder-text span {
+            color: #00ffcc;
+            font-weight: bold;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 20px;
+            font-size: 0.8rem;
+            color: #4a5568;
+            font-family: monospace;
+            text-align: center;
+        }
+
+        .performance-badge {
+            background: rgba(0, 255, 204, 0.1);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 0.7rem;
+            margin-top: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Binary Matrix Video Converter</h1>
+        <p class="subtitle">Ubah video galeri menjadi biner berwarna - Versi Optimal</p>
+    </header>
+
+    <div class="container">
+        <div class="control-panel">
+            <div class="control-group">
+                <label>1. Pilih Sumber Video</label>
+                <label for="videoPicker" class="file-upload-btn">Pilih Video dari Galeri</label>
+                <input type="file" id="videoPicker" accept="video/*">
+            </div>
+
+            <div class="control-group">
+                <label for="resolutionSlider">2. Ukuran Font / Detail</label>
+                <div class="range-container">
+                    <input type="range" id="resolutionSlider" min="10" max="24" value="14" step="1">
+                    <span class="range-val" id="sliderVal">14px</span>
+                </div>
+                <small style="color:#8a99ad; font-size:0.7rem;">✨ Angka lebih besar = lebih ringan</small>
+            </div>
+
+            <div class="control-group">
+                <label for="colorMode">3. Mode Warna</label>
+                <select id="colorMode">
+                    <option value="original">Warna Asli Video (RGB)</option>
+                    <option value="matrix">Klasik Matrix (Hijau Gelap-Terang)</option>
+                    <option value="monochrome">Monokrom (Putih Silver)</option>
+                    <option value="cyberpunk">Cyberpunk (Cyan & Magenta)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="fpsLimit">4. Frame Rate Rekaman</label>
+                <select id="fpsLimit">
+                    <option value="30">30 FPS (Halus)</option>
+                    <option value="20">20 FPS (Normal)</option>
+                    <option value="15" selected>15 FPS (Ringan)</option>
+                    <option value="10">10 FPS (Sangat Ringan)</option>
+                </select>
+                <small style="color:#8a99ad; font-size:0.7rem;">🎬 Lebih kecil = performa lebih baik</small>
+            </div>
+
+            <div class="control-group">
+                <label>5. Perekam Hasil</label>
+                <button id="recordBtn" class="btn-record">Mulai Rekam Video</button>
+            </div>
+        </div>
+
+        <div id="statusBar" class="status-bar"></div>
+
+        <div class="display-area">
+            <div id="placeholder" class="placeholder-text">
+                Belum ada video yang dimuat.<br>
+                Silakan klik tombol <span>"Pilih Video dari Galeri"</span> di atas untuk memulai efek biner.
+            </div>
+            <canvas id="outputCanvas"></canvas>
+        </div>
+        
+        <div class="performance-badge" id="perfInfo">
+            ⚡ Siap | Gunakan video dengan resolusi rendah untuk performa terbaik
+        </div>
+    </div>
+
+    <video id="hiddenVideo" loop muted playsinline style="display: none;"></video>
+    <canvas id="hiddenCanvas" style="display: none;"></canvas>
+
+    <footer>
+        100% Pemrosesan Lokal • Frame skipping aktif • Optimasi rendering
+    </footer>
+
+    <script>
+        // ============ OPTIMASI ============
+        const videoPicker = document.getElementById('videoPicker');
+        const hiddenVideo = document.getElementById('hiddenVideo');
+        const outputCanvas = document.getElementById('outputCanvas');
+        const ctx = outputCanvas.getContext('2d');
+        const hiddenCanvas = document.getElementById('hiddenCanvas');
+        const hiddenCtx = hiddenCanvas.getContext('2d');
+        
+        const placeholder = document.getElementById('placeholder');
+        const resolutionSlider = document.getElementById('resolutionSlider');
+        const sliderVal = document.getElementById('sliderVal');
+        const colorModeSelect = document.getElementById('colorMode');
+        const recordBtn = document.getElementById('recordBtn');
+        const statusBar = document.getElementById('statusBar');
+        const fpsLimitSelect = document.getElementById('fpsLimit');
+        const perfInfo = document.getElementById('perfInfo');
+
+        let animationFrameId = null;
+        let fontSize = parseInt(resolutionSlider.value);
+        
+        // OPTIMASI 1: Frame skipping
+        let frameCounter = 0;
+        let skipFrames = 1; // default: render setiap frame
+        
+        // OPTIMASI 2: Throttle timestamp
+        let lastRenderTime = 0;
+        let targetFPS = 30;
+        
+        // Variabel untuk MediaRecorder
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecording = false;
+        
+        // Cache karakter untuk menghindari alokasi berulang
+        let charCache = new Map();
+
+        // Update nilai slider
+        resolutionSlider.addEventListener('input', (e) => {
+            fontSize = parseInt(e.target.value);
+            sliderVal.textContent = fontSize + 'px';
+            // Update font di ctx
+            ctx.font = `bold ${fontSize}px monospace`;
+        });
+
+        // Update target FPS saat perekaman
+        fpsLimitSelect.addEventListener('change', () => {
+            targetFPS = parseInt(fpsLimitSelect.value);
+            if (!isRecording) {
+                perfInfo.textContent = `⚡ Target FPS: ${targetFPS} | Gunakan video resolusi rendah untuk hasil terbaik`;
+            }
+        });
+
+        videoPicker.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Reset rekaman jika sedang aktif
+            if (isRecording) {
+                stopRecording();
+            }
+
+            const objectURL = URL.createObjectURL(file);
+            
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+
+            placeholder.style.display = 'none';
+            recordBtn.style.display = 'block';
+            
+            // Reset frame counter
+            frameCounter = 0;
+            lastRenderTime = 0;
+            
+            hiddenVideo.src = objectURL;
+            hiddenVideo.muted = true;
+            
+            // Tunggu metadata video untuk dapatkan resolusi
+            hiddenVideo.onloadedmetadata = () => {
+                // OPTIMASI 3: Batasi ukuran canvas output berdasarkan resolusi video
+                let outputWidth = hiddenVideo.videoWidth;
+                let outputHeight = hiddenVideo.videoHeight;
+                
+                // Jika resolusi terlalu besar (> 720p), turunkan skala output
+                const MAX_WIDTH = 720;
+                if (outputWidth > MAX_WIDTH) {
+                    const scale = MAX_WIDTH / outputWidth;
+                    outputWidth = MAX_WIDTH;
+                    outputHeight = Math.floor(hiddenVideo.videoHeight * scale);
+                    outputCanvas.width = outputWidth;
+                    outputCanvas.height = outputHeight;
+                    perfInfo.textContent = `⚠️ Video diperkecil dari ${hiddenVideo.videoWidth}x${hiddenVideo.videoHeight} ke ${outputWidth}x${outputHeight} untuk performa`;
+                } else {
+                    outputCanvas.width = outputWidth;
+                    outputCanvas.height = outputHeight;
+                    perfInfo.textContent = `✅ Resolusi output: ${outputWidth}x${outputHeight} | Target FPS: ${targetFPS}`;
+                }
+                
+                hiddenVideo.play().catch(err => {
+                    console.error("Gagal memutar video: ", err);
+                    alert("Gagal memutar video. Gunakan file video format standar (.mp4).");
+                });
+            };
+            
+            renderLoopOptimized();
+        });
+
+        // OPTIMASI 4: Render loop dengan frame skipping dan throttle
+        function renderLoopOptimized() {
+            if (hiddenVideo.paused || hiddenVideo.ended || !hiddenVideo.videoWidth) {
+                animationFrameId = requestAnimationFrame(renderLoopOptimized);
+                return;
+            }
+
+            const now = performance.now();
+            const frameInterval = 1000 / targetFPS;
+            
+            // Throttle berdasarkan target FPS
+            if (now - lastRenderTime < frameInterval) {
+                animationFrameId = requestAnimationFrame(renderLoopOptimized);
+                return;
+            }
+            
+            lastRenderTime = now;
+            
+            // Frame skipping: hanya render setiap N frame
+            frameCounter++;
+            if (frameCounter < skipFrames) {
+                animationFrameId = requestAnimationFrame(renderLoopOptimized);
+                return;
+            }
+            frameCounter = 0;
+
+            // Hitung dimensi grid berdasarkan font size
+            const cellWidth = fontSize * 0.6;
+            const renderWidth = Math.floor(outputCanvas.width / cellWidth);
+            const renderHeight = Math.floor(outputCanvas.height / fontSize);
+
+            if (renderWidth > 0 && renderHeight > 0) {
+                
+                // Update ukuran hidden canvas jika perlu
+                if (hiddenCanvas.width !== renderWidth || hiddenCanvas.height !== renderHeight) {
+                    hiddenCanvas.width = renderWidth;
+                    hiddenCanvas.height = renderHeight;
+                }
+
+                // Gambar video ke hidden canvas dengan ukuran kecil
+                hiddenCtx.drawImage(hiddenVideo, 0, 0, renderWidth, renderHeight);
+
+                const imgData = hiddenCtx.getImageData(0, 0, renderWidth, renderHeight);
+                const pixels = imgData.data;
+
+                // Clear canvas dengan fillRect lebih cepat
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
+
+                // Set font sekali saja
+                ctx.font = `bold ${fontSize}px monospace`;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'top';
+
+                const actualCellWidth = outputCanvas.width / renderWidth;
+                const actualCellHeight = outputCanvas.height / renderHeight;
+                const colorMode = colorModeSelect.value;
+
+                // OPTIMASI 5: Batch processing dengan pre-computed colors
+                const isCyberpunk = colorMode === 'cyberpunk';
+                const isOriginal = colorMode === 'original';
+                const isMatrix = colorMode === 'matrix';
+                const isMonochrome = colorMode === 'monochrome';
+                
+                // Loop render yang dioptimasi
+                for (let y = 0; y < renderHeight; y++) {
+                    const yOffset = y * renderWidth;
+                    const posY = y * actualCellHeight;
+                    
+                    for (let x = 0; x < renderWidth; x++) {
+                        const index = (yOffset + x) * 4;
+                        const r = pixels[index];
+                        const g = pixels[index + 1];
+                        const b = pixels[index + 2];
+                        const a = pixels[index + 3];
+
+                        if (a < 128) continue;
+
+                        // Hitung brightness cepat tanpa floating point berat
+                        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+                        const char = brightness > 127 ? '1' : '0';
+
+                        // Pilih warna berdasarkan mode
+                        if (isOriginal) {
+                            ctx.fillStyle = `rgb(${r},${g},${b})`;
+                        } else if (isMatrix) {
+                            const intensity = 50 + (brightness / 255) * 205;
+                            ctx.fillStyle = `rgb(0,${Math.floor(intensity)},0)`;
+                        } else if (isMonochrome) {
+                            const val = Math.floor(brightness);
+                            ctx.fillStyle = `rgb(${val},${val},${val})`;
+                        } else if (isCyberpunk) {
+                            // Optimasi: hindari operasi modulus berulang
+                            ctx.fillStyle = ((x + y) & 1) === 0 ? '#0ff' : '#f08';
+                        }
+
+                        const posX = x * actualCellWidth;
+                        ctx.fillText(char, posX, posY);
+                    }
+                }
+            }
+
+            animationFrameId = requestAnimationFrame(renderLoopOptimized);
+        }
+
+        // OPTIMASI 6: Sistem perekaman dengan FPS terbatas
+        recordBtn.addEventListener('click', () => {
+            if (!isRecording) {
+                startRecording();
+            } else {
+                stopRecording();
+            }
+        });
+
+        function startRecording() {
+            recordedChunks = [];
+            
+            // Gunakan target FPS dari pilihan user untuk stream
+            const recordFPS = parseInt(fpsLimitSelect.value);
+            const stream = outputCanvas.captureStream(recordFPS);
+            
+            // Cari codec yang paling ringan
+            let options = { mimeType: 'video/webm;codecs=vp8' };
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options = { mimeType: 'video/webm' };
+            }
+
+            try {
+                mediaRecorder = new MediaRecorder(stream, options);
+            } catch (e) {
+                alert("Fitur perekam video gagal dijalankan di browser ini.");
+                return;
+            }
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `matrix-convert-${Date.now()}.webm`;
+                document.body.appendChild(a);
+                a.click();
+                
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }, 100);
+
+                statusBar.className = 'status-bar';
+                statusBar.textContent = "✓ Selesai! File video sukses diunduh ke galeri perangkat Anda.";
+                
+                // Kembalikan target FPS render ke normal
+                targetFPS = parseInt(fpsLimitSelect.value);
+                perfInfo.textContent = `✅ Rekaman selesai | Target FPS render: ${targetFPS}`;
+            };
+
+            // Simpan target FPS asli
+            targetFPS = parseInt(fpsLimitSelect.value);
+            
+            mediaRecorder.start(1000); // Rekam dalam chunk 1 detik
+            isRecording = true;
+            
+            recordBtn.textContent = "Berhenti & Unduh";
+            recordBtn.classList.add('recording');
+            
+            statusBar.style.display = 'block';
+            statusBar.className = 'status-bar recording-active';
+            statusBar.textContent = `🔴 Merekam dengan ${targetFPS} FPS... Tekan 'Berhenti & Unduh' setelah selesai.`;
+            
+            perfInfo.textContent = `🎥 Sedang merekam dengan ${targetFPS} FPS | Performa dioptimasi`;
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                recordBtn.textContent = "Mulai Rekam Video";
+                recordBtn.classList.remove('recording');
+                
+                // Reset frame skip saat rekaman berhenti
+                frameCounter = 0;
+            }
+        }
+
+        // OPTIMASI 7: Cleanup saat halaman ditutup
+        window.addEventListener('beforeunload', () => {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+            }
+        });
+        
+        // Inisialisasi
+        ctx.font = `bold ${fontSize}px monospace`;
+    </script>
+</body>
+</html> 
